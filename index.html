@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Subnet Forge</title>
+<meta name="claude:search" content="A bilingual (French and English) VLSM subnet planner. Enter a base network and a list of segments with VLAN IDs and device counts, and it allocates subnets, draws the address space as a bar, and lists network, mask, gateway, range and broadcast for each. It generates copy-ready Cisco IOS, router-on-a-stick, isc-dhcp-server, Windows Server DHCP PowerShell, Markdown and CSV output. Also called an IP addressing plan generator, plan d'adressage or subnet calculator.">
+<meta name="description" content="Planificateur VLSM gratuit : plan d'adressage IP, configs Cisco, DHCP Linux et Windows Server, tableaux Markdown et CSV. Free VLSM subnet planner with Cisco and DHCP output.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Subnet Forge, planificateur VLSM">
+<meta property="og:description" content="Vos segments et vos besoins en entrée, un plan d'adressage et des configs Cisco et DHCP prêtes à coller en sortie.">
+<meta name="theme-color" content="#e3120b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23e3120b'/%3E%3Cpath d='M7 10h8M7 16h13M7 22h18' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#e9eef0);--mute:light-dark(#55606a,#9aabb5);--pan:light-dark(#e3ecf0,#18272e);--rule:light-dark(#c3d2d9,#2c3f48);--red:#e3120b;--sl:light-dark(#2e6f8e,#4f97ba);--sl2:light-dark(#a9cbdb,#24495b);--hl:light-dark(#fff4c2,#3a3410)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.05;margin:0}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+input,select{background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:9px 10px;min-height:44px;width:100%}
+input[aria-invalid=true]{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+button{min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--rule);background:var(--bg);cursor:pointer;font-weight:500}
+button.pri{background:var(--red);border-color:var(--red);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--sl);outline-offset:2px}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.hd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+.tab{display:inline-block;background:var(--red);color:#fff;font-weight:600;font-size:14px;padding:4px 10px}
+.lang{display:flex;border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+.lang button{border:0;border-radius:0;min-width:48px;padding:0 12px;font-size:14px}
+.lang button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+header h1{font-size:clamp(36px,5vw,52px)}
+header p{max-width:62ch;color:var(--mute);margin:10px 0 0;font-size:17px}
+</style>
+<header class="band"><div class="wrap">
+<div class="hd"><span class="tab" data-t="tab">Planificateur VLSM</span>
+<div class="lang" role="group" aria-label="Langue / Language"><button type="button" data-lang="fr">FR</button><button type="button" data-lang="en">EN</button></div></div>
+<h1>Subnet Forge</h1>
+<p data-t="lead"></p>
+</div></header>
+
+<style>
+main{padding-top:0!important}
+main .wrap{display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:980px){main .wrap{grid-template-columns:400px minmax(0,1fr)}}
+.panel{background:var(--pan);border-radius:10px;padding:18px;align-self:start}
+label,.lh{display:block;font-size:14px;font-weight:500;margin-bottom:4px}
+.f{margin-bottom:12px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.seg{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,.8fr) minmax(0,.9fr) 44px;gap:6px;align-items:center;margin-bottom:6px}
+.seg button{padding:0;width:44px;font-size:20px;line-height:1}
+.note{font-size:13px;color:var(--mute);margin:4px 0 0}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.acts select{width:auto;flex:1 1 170px}
+hr{border:0;border-top:1px solid var(--rule);margin:16px 0}
+</style>
+<main class="band"><div class="wrap">
+
+<section class="panel" aria-label="Paramètres">
+<div class="two">
+<div class="f"><label for="base" data-t="base"></label><input id="base" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="10.10.0.0/22"></div>
+<div class="f"><label for="growth" data-t="growth"></label><select id="growth"><option value="0" data-t="none"></option><option value="10">10 %</option><option value="20">20 %</option><option value="30">30 %</option><option value="50">50 %</option><option value="100">100 %</option></select></div>
+</div>
+<div class="two">
+<div class="f"><label for="gwpos" data-t="gwpos"></label><select id="gwpos"><option value="first" data-t="first"></option><option value="last" data-t="last"></option></select></div>
+<div class="f"><label for="order" data-t="order"></label><select id="order"><option value="big" data-t="big"></option><option value="mine" data-t="mine"></option></select></div>
+</div>
+<div class="two">
+<div class="f"><label for="dns" data-t="dns"></label><input id="dns" inputmode="decimal" autocomplete="off" spellcheck="false"></div>
+<div class="f"><label for="trunk" data-t="trunk"></label><input id="trunk" autocomplete="off" spellcheck="false"></div>
+</div>
+<hr>
+<div class="seg" aria-hidden="true"><span class="lh" data-t="hseg"></span><span class="lh">VLAN</span><span class="lh" data-t="hdev"></span><span></span></div>
+<div id="segs"></div>
+<p class="note" id="exnote" data-t="ex"></p>
+<div class="acts">
+<button class="pri" id="add" type="button" data-t="add"></button>
+<button id="undo" type="button" data-t="undo"></button>
+<button id="redo" type="button" data-t="redo"></button>
+<select id="preset" aria-label="Modèle"><option value="" data-t="preset"></option><option value="office" data-t="office"></option><option value="lab" data-t="lab"></option><option value="clinic" data-t="clinic"></option><option value="empty" data-t="empty"></option></select>
+</div>
+</section>
+
+<style>
+#find{font-size:clamp(28px,3.6vw,44px);max-width:24ch}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0 20px;border-top:1px solid var(--rule);padding-top:14px}
+.figs b{display:block;font:600 clamp(26px,3.4vw,40px)/1.1 "Source Serif 4",Georgia,serif}
+.figs div:first-child b{color:var(--red)}
+.figs span{font-size:14px;color:var(--mute)}
+.map{display:flex;height:112px;border-radius:8px;overflow:hidden;background:repeating-linear-gradient(135deg,var(--pan) 0 8px,var(--bg) 8px 16px);border:1px solid var(--rule)}
+.map>*{display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:8px;overflow:hidden;white-space:nowrap;font-size:13px;line-height:1.3;min-height:0;border:0;border-right:2px solid var(--bg);border-radius:0;text-align:left;font-weight:400}
+.map>.a{background:var(--sl);color:#fff}
+.map>.b{background:var(--sl2);color:var(--ink)}
+.map>.fr{color:var(--mute);border-right:0;cursor:default}
+.map b{font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.axis{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin:6px 0 22px;gap:8px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-weight:600;font-size:13px;color:var(--mute);border-bottom:2px solid var(--ink);padding:8px 10px 8px 0}
+td{border-bottom:1px solid var(--rule);padding:9px 10px 9px 0;vertical-align:top;font-variant-numeric:tabular-nums}
+td:nth-child(3){font-weight:600}
+tr.over td{color:var(--red)}
+tr.hl td{background:var(--hl)}
+.u{display:inline-block;width:56px;height:8px;background:var(--pan);border-radius:4px;vertical-align:middle;margin-right:8px;overflow:hidden}
+.u i{display:block;height:100%;background:var(--sl)}
+@media(min-width:601px){.tw table{min-width:860px}}
+#warn{margin:12px 0 0;padding:0;list-style:none;font-size:14px}
+#warn li{color:var(--red);font-weight:500;margin-bottom:4px}
+#warn li.i{color:var(--mute);font-weight:400}
+#err{color:var(--red);font-weight:600}
+</style>
+<section aria-live="polite" aria-label="Plan">
+<h2 id="find"></h2>
+<p id="err" hidden></p>
+<div class="figs"><div><b id="fUse"></b><span data-t="fUse"></span></div><div><b id="fBig"></b><span data-t="fBig"></span></div><div><b id="fFree"></b><span data-t="fFree"></span></div></div>
+<div class="map" id="map" role="group"></div>
+<div class="axis"><span id="aL"></span><span id="aR"></span></div>
+<div class="scroll tw"><table class="stack" id="tbl"><thead><tr><th>VLAN</th><th data-t="th1"></th><th data-t="th2"></th><th data-t="th3"></th><th data-t="th4"></th><th data-t="th5"></th><th>Broadcast</th><th data-t="th7"></th></tr></thead><tbody id="tb"></tbody></table></div>
+<ul id="warn"></ul>
+</section>
+
+</div></main>
+
+<style>
+#out{background:var(--pan)}
+#out h2{font-size:clamp(26px,3vw,36px);margin-bottom:14px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bar{display:flex;align-items:center;gap:12px;margin-bottom:8px;flex-wrap:wrap}
+#st{font-size:14px;color:var(--mute)}
+pre{background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:16px;margin:0;max-height:540px;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+footer{font-size:14px;color:var(--mute)}
+</style>
+<section class="band" id="out"><div class="wrap">
+<h2 data-t="out"></h2>
+<div class="tabs" role="tablist" id="tabs"></div>
+<div class="bar"><button class="pri" id="copy" type="button" data-t="copy"></button><span id="st" aria-live="polite"></span></div>
+<pre><code id="code"></code></pre>
+</div></section>
+
+<footer class="band"><div class="wrap" data-t="foot"></div></footer>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const KEY='subnetforge.v1';
+const T={
+fr:{tab:'Planificateur VLSM',lead:'Indiquez vos segments et le nombre d’appareils de chacun. Vous obtenez un plan d’adressage propre, puis des configs Cisco et DHCP et des tableaux prêts à coller dans un compte-rendu.',base:'Réseau de base',growth:'Marge de croissance',none:'Aucune',gwpos:'Passerelle',first:'Première utilisable',last:'Dernière utilisable',order:'Ordre d’allocation',big:'Plus grands d’abord',mine:'Garder mon ordre',dns:'Serveur DNS',trunk:'Interface trunk',hseg:'Segment',hdev:'Appareils',ex:'Exemple de plan pour une PME. Modifiez tout ce que vous voulez.',add:'Ajouter un segment',undo:'Annuler',redo:'Rétablir',preset:'Charger un modèle…',office:'PME',lab:'Établissement scolaire',clinic:'Clinique',empty:'Vide',fUse:'du bloc alloué',fBig:'plus grand bloc libre',fFree:'adresses restantes',th1:'Segment',th2:'Réseau',th3:'Masque',th4:'Passerelle',th5:'Plage utilisable',th7:'Besoin / utilisables',out:'Sorties prêtes à coller',copy:'Copier',foot:'Tout tourne dans votre navigateur. Rien de ce que vous saisissez n’est envoyé.',
+ copied:'Copié',sel:'Sélectionné. Appuyez sur Ctrl+C ou ⌘C pour copier.',noundo:'Rien à annuler',noredo:'Rien à rétablir',free:'Libre',newseg:'Nouveau segment',unnamed:'Sans nom',nobig:'Aucun',
+ errFmt:'Saisissez le réseau de base sous la forme adresse/préfixe, par exemple 10.10.0.0/22.',errBad:'Ce réseau de base n’est pas valide. Utilisez une adresse IPv4 et un préfixe entre /0 et /30.',fErr:'Vérifiez le réseau de base',fNone:'Ajoutez un segment pour commencer',
+ fAll:(n,b)=>n>1?`Les ${n} segments tiennent dans ${b}`:`Le segment tient dans ${b}`,fMiss:(m,b)=>m>1?`${m} segments ne tiennent pas dans ${b}`:`1 segment ne tient pas dans ${b}`,
+ over:(p,s)=>`Ne tient pas : il faut un /${p} (${s} adresses)`,wDev:n=>`« ${n} » n’a aucun appareil : il est ignoré.`,wVlan:n=>`« ${n} » doit avoir un VLAN entre 1 et 4094.`,wDup:v=>`Le VLAN ${v} est utilisé deux fois.`,
+ wAlign:(g,r)=>`${g} n’est pas une adresse de réseau : le plan commence à ${r}.`,wDns:'Le serveur DNS n’est pas une adresse IPv4 valide : il est omis des configs.',wGap:n=>`Garder votre ordre laisse ${n} adresses perdues en trous d’alignement.`,
+ cAdd:'Ajoutez au moins un segment avec des appareils.',cFix:'Corrigez d’abord le réseau de base.',gen:'Généré par Subnet Forge',enc:'Supprimez la ligne encapsulation sur les switchs qui ne gèrent que le 802.1Q.',
+ del:i=>`Supprimer le segment ${i}`,nameL:i=>`Nom du segment ${i}`,vlanL:i=>`VLAN du segment ${i}`,devL:i=>`Appareils du segment ${i}`,mapL:b=>`Espace d’adresses de ${b}, cliquez un bloc pour voir sa ligne`,
+ tabs:{l3:'Switch Cisco L3',ros:'Router-on-a-stick',dhcp:'isc-dhcp-server',win:'DHCP Windows Server',md:'Markdown',csv:'CSV'},
+ H:['VLAN','Segment','Réseau','Masque','Passerelle','Premier hôte','Dernier hôte','Broadcast','Besoin','Utilisables'],fmt:'fr-FR'},
+en:{tab:'VLSM planner',lead:'List your segments and how many devices each needs. You get a clean addressing plan, then ready-to-paste Cisco and DHCP configs and report tables.',base:'Base network',growth:'Growth margin',none:'None',gwpos:'Gateway',first:'First usable',last:'Last usable',order:'Allocation order',big:'Largest first',mine:'Keep my order',dns:'DNS server',trunk:'Trunk interface',hseg:'Segment',hdev:'Devices',ex:'Example plan for a small office. Change anything.',add:'Add segment',undo:'Undo',redo:'Redo',preset:'Load a preset…',office:'Small office',lab:'School network',clinic:'Clinic',empty:'Blank',fUse:'of the block allocated',fBig:'largest free block',fFree:'addresses left',th1:'Segment',th2:'Network',th3:'Mask',th4:'Gateway',th5:'Usable range',th7:'Needed / usable',out:'Paste-ready output',copy:'Copy',foot:'Runs entirely in your browser. Nothing you type is sent anywhere.',
+ copied:'Copied',sel:'Selected. Press Ctrl+C or ⌘C to copy.',noundo:'Nothing to undo',noredo:'Nothing to redo',free:'Free',newseg:'New segment',unnamed:'Unnamed',nobig:'None',
+ errFmt:'Enter the base network as address/prefix, for example 10.10.0.0/22.',errBad:'That base network isn’t valid. Use a real IPv4 address and a prefix from /0 to /30.',fErr:'Check the base network',fNone:'Add a segment to start',
+ fAll:(n,b)=>n>1?`All ${n} segments fit in ${b}`:`The segment fits in ${b}`,fMiss:(m,b)=>m>1?`${m} segments don’t fit in ${b}`:`1 segment doesn’t fit in ${b}`,
+ over:(p,s)=>`Doesn’t fit: needs a /${p} (${s} addresses)`,wDev:n=>`“${n}” has no devices, so it was skipped.`,wVlan:n=>`“${n}” needs a VLAN ID from 1 to 4094.`,wDup:v=>`VLAN ${v} is used twice.`,
+ wAlign:(g,r)=>`${g} isn’t a network boundary, so the plan starts at ${r}.`,wDns:'The DNS server isn’t a valid IPv4 address, so it’s left out of the configs.',wGap:n=>`Keeping your order leaves ${n} addresses unused in alignment gaps.`,
+ cAdd:'Add at least one segment with devices.',cFix:'Fix the base network first.',gen:'Generated by Subnet Forge',enc:'Delete the encapsulation line on switches that only support 802.1Q.',
+ del:i=>`Remove segment ${i}`,nameL:i=>`Segment ${i} name`,vlanL:i=>`Segment ${i} VLAN ID`,devL:i=>`Segment ${i} devices`,mapL:b=>`Address space of ${b}, click a block to see its row`,
+ tabs:{l3:'Cisco L3 switch',ros:'Router-on-a-stick',dhcp:'isc-dhcp-server',win:'Windows Server DHCP',md:'Markdown',csv:'CSV'},
+ H:['VLAN','Segment','Network','Mask','Gateway','First host','Last host','Broadcast','Needed','Usable'],fmt:'en-US'}
+};
+const P={
+ office:{base:'10.10.0.0/22',growth:20,segs:[[['Staff','Personnel'],10,120],[['Servers','Serveurs'],20,30],[['Guest Wi-Fi','Wi-Fi invités'],30,200],[['Printers','Imprimantes'],40,12],[['Management','Administration'],99,6]]},
+ lab:{base:'172.16.0.0/21',growth:10,segs:[[['Lab A','Salle A'],110,60],[['Lab B','Salle B'],120,60],[['Teachers','Enseignants'],130,40],[['Student Wi-Fi','Wi-Fi élèves'],140,500],[['Servers','Serveurs'],150,20],[['Admin','Administration'],199,10]]},
+ clinic:{base:'192.168.0.0/23',growth:20,segs:[[['Reception','Accueil'],10,25],[['Doctors','Médecins'],20,40],[['Medical devices','Appareils médicaux'],30,30],[['VoIP','ToIP'],40,50],[['Guests','Invités'],50,60],[['Management','Administration'],99,8]]},
+ empty:{base:'192.168.1.0/24',growth:0,segs:[[['LAN','LAN'],1,50]]}
+};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toInt=s=>{const p=String(s).trim().split('.');if(p.length!==4)return null;let n=0;for(const x of p){if(!/^\d{1,3}$/.test(x)||+x>255)return null;n=n*256+ +x}return n};
+const ip=n=>[Math.floor(n/16777216)%256,Math.floor(n/65536)%256,Math.floor(n/256)%256,n%256].join('.');
+const mask=p=>ip(p?2**32-2**(32-p):0);
+const nm=s=>(String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,32))||'SEGMENT';
+const bigIn=(a,b)=>{for(let s=2**Math.floor(Math.log2(b-a));s>=1;s/=2){const x=Math.ceil(a/s)*s;if(x+s<=b)return s}return 0};
+let S,hist=[],fut=[],pending=null;
+const t=()=>T[S.lang]||T.en;
+const fmt=n=>n.toLocaleString(t().fmt);
+const def=()=>({gwpos:'first',order:'big',dns:'1.1.1.1',trunk:'GigabitEthernet0/1',tab:'l3',lang:/^fr/i.test(navigator.language||'')?'fr':'en'});
+const fromPreset=k=>{const p=P[k],keep=S?{gwpos:S.gwpos,order:S.order,dns:S.dns,trunk:S.trunk,tab:S.tab,lang:S.lang}:{},o={...def(),...keep},li=o.lang==='fr'?1:0;return {...o,base:p.base,growth:p.growth,pristine:k==='office'&&!S,segs:p.segs.map(([n,v,h])=>({n:n[li],v:String(v),h:String(h)}))}};
+
+function plan(){
+ const L=t(),m=/^\s*([\d.]+)\s*\/\s*(\d{1,2})\s*$/.exec(S.base||'');
+ if(!m)return {err:L.errFmt};
+ const a=toInt(m[1]),p=+m[2];
+ if(a===null||p>30)return {err:L.errBad};
+ const total=2**(32-p),start=Math.floor(a/total)*total,end=start+total,g=1+(+S.growth||0)/100;
+ const rows=S.segs.map((s,i)=>{const h=Math.max(0,Math.floor(+s.h||0)),need=Math.ceil(h*g),bits=Math.max(2,Math.ceil(Math.log2(need+3))),vn=/^\s*\d+\s*$/.test(s.v)?+s.v:NaN;return {n:String(s.n||'').trim()||L.unnamed,i,h,need,vn,vs:Number.isFinite(vn)?String(vn):'–',bits,size:2**bits,pre:32-bits}});
+ const act=rows.filter(r=>r.h>0);
+ const order=S.order==='mine'?act:[...act].sort((x,y)=>y.size-x.size||(x.vn||0)-(y.vn||0));
+ let cur=start,used=0;
+ for(const r of order){const at=Math.ceil(cur/r.size)*r.size;if(r.bits>32-p||at+r.size>end){r.over=true;continue}r.net=at;cur=at+r.size;used+=r.size;r.bc=r.net+r.size-1;r.first=r.net+1;r.last=r.bc-1;r.gw=S.gwpos==='last'?r.last:r.first;r.usable=r.size-2}
+ const placed=order.filter(r=>!r.over),gaps=[];let pos=start;
+ for(const r of placed){if(r.net>pos)gaps.push([pos,r.net]);pos=r.bc+1}
+ if(end>pos)gaps.push([pos,end]);
+ const big=Math.max(0,...gaps.map(([x,y])=>bigIn(x,y)));
+ const warn=[],info=[],seen={};
+ if(a!==start)info.push(L.wAlign(m[1],ip(start)));
+ for(const r of rows){if(r.h<=0)warn.push(L.wDev(r.n));if(!(r.vn>=1&&r.vn<=4094))warn.push(L.wVlan(r.n));else if(seen[r.vn])warn.push(L.wDup(r.vn));seen[r.vn]=1}
+ if(S.dns&&toInt(S.dns)===null)warn.push(L.wDns);
+ const lost=gaps.filter(([,y])=>y!==end).reduce((s,[x,y])=>s+y-x,0);
+ if(lost)info.push(L.wGap(fmt(lost)));
+ return {start,end,total,p,used,big,gaps,placed,list:[...placed,...order.filter(r=>r.over)],warn,info};
+}
+
+function cfg(R){
+ const L=t(),Pl=R.placed,dns=toInt(S.dns)!==null?S.dns.trim():null,tr=(S.trunk||'').replace(/[^\w/.:-]/g,'')||'GigabitEthernet0/1',k=S.tab,o=[],c=k==='dhcp'||k==='win'?'#':'!';
+ if(!Pl.length)return `${c} ${L.cAdd}`;
+ if(k==='l3'){o.push(`! ${L.gen}, ${L.tabs.l3}`,'ip routing','!');
+  Pl.forEach(r=>o.push(`vlan ${r.vs}`,` name ${nm(r.n)}`,'!'));
+  Pl.forEach(r=>o.push(`interface Vlan${r.vs}`,` description ${nm(r.n)}`,` ip address ${ip(r.gw)} ${mask(r.pre)}`,' no shutdown','!'));
+  o.push(`! ${L.enc}`,`interface ${tr}`,' description TRUNK',' switchport trunk encapsulation dot1q',' switchport mode trunk',` switchport trunk allowed vlan ${Pl.map(r=>r.vs).join(',')}`,'!');
+  Pl.forEach(r=>o.push(`ip dhcp excluded-address ${ip(r.gw)}`));o.push('!');
+  Pl.forEach(r=>{o.push(`ip dhcp pool ${nm(r.n)}`,` network ${ip(r.net)} ${mask(r.pre)}`,` default-router ${ip(r.gw)}`);if(dns)o.push(` dns-server ${dns}`);o.push('!')});o.push('end')}
+ else if(k==='ros'){o.push(`! ${L.gen}, router-on-a-stick`,`interface ${tr}`,' no shutdown','!');
+  Pl.forEach(r=>o.push(`interface ${tr}.${r.vs}`,` description ${nm(r.n)}`,` encapsulation dot1Q ${r.vs}`,` ip address ${ip(r.gw)} ${mask(r.pre)}`,'!'));o.push('end')}
+ else if(k==='dhcp'||k==='win'){
+  if(k==='dhcp')o.push(`# /etc/dhcp/dhcpd.conf, ${L.gen}`,'authoritative;','default-lease-time 86400;','max-lease-time 172800;');else o.push(`# ${L.gen}, ${L.tabs.win} (PowerShell)`);
+  Pl.forEach(r=>{const a=S.gwpos==='last'?r.first:r.first+1,b=S.gwpos==='last'?r.last-1:r.last;
+   if(k==='dhcp'){o.push('',`# ${r.n} (VLAN ${r.vs})`,`subnet ${ip(r.net)} netmask ${mask(r.pre)} {`,`  range ${ip(a)} ${ip(b)};`,`  option routers ${ip(r.gw)};`);if(dns)o.push(`  option domain-name-servers ${dns};`);o.push(`  option broadcast-address ${ip(r.bc)};`,'}')}
+   else{const n=`${r.n} (VLAN ${r.vs})`.replace(/'/g,"''");o.push('',`Add-DhcpServerv4Scope -Name '${n}' -StartRange ${ip(a)} -EndRange ${ip(b)} -SubnetMask ${mask(r.pre)} -State Active`,`Set-DhcpServerv4OptionValue -ScopeId ${ip(r.net)} -Router ${ip(r.gw)}`+(dns?` -DnsServer ${dns} -Force`:''))}})}
+ else{const rows=Pl.map(r=>[r.vs,r.n,`${ip(r.net)}/${r.pre}`,mask(r.pre),ip(r.gw),ip(r.first),ip(r.last),ip(r.bc),r.need,r.usable]);
+  if(k==='md'){o.push('| '+L.H.join(' | ')+' |','|'+L.H.map(()=>'---').join('|')+'|');rows.forEach(x=>o.push('| '+x.map(v=>String(v).replace(/\|/g,'\\|')).join(' | ')+' |'))}
+  else{o.push(L.H.join(','));rows.forEach(x=>o.push(x.map(v=>/[",\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':v).join(',')))}}
+ return o.join('\n');
+}
+
+function update(){
+ const L=t(),R=plan();
+ $('err').hidden=!R.err;$('err').textContent=R.err||'';$('base').setAttribute('aria-invalid',!!R.err);
+ $('undo').disabled=!hist.length;$('redo').disabled=!fut.length;
+ if(R.err){$('find').textContent=L.fErr;['fUse','fBig','fFree','aL','aR'].forEach(i=>$(i).textContent='–');$('map').innerHTML='';$('tb').innerHTML='';$('warn').innerHTML='';$('code').textContent=`! ${L.cFix}`;save();return}
+ const blk=`${ip(R.start)}/${R.p}`,miss=R.list.length-R.placed.length;
+ $('find').textContent=miss?L.fMiss(miss,blk):R.placed.length?L.fAll(R.placed.length,blk):L.fNone;
+ $('fUse').textContent=Math.round(R.used/R.total*100)+' %';
+ $('fBig').textContent=R.big?'/'+(32-Math.log2(R.big)):L.nobig;
+ $('fFree').textContent=fmt(R.total-R.used);
+ const parts=[];let pos=R.start;
+ const fr=w=>`<span class="fr" aria-hidden="true" style="width:${w}%">${w>=7?esc(L.free):''}</span>`;
+ R.placed.forEach((r,j)=>{if(r.net>pos)parts.push(fr((r.net-pos)/R.total*100));const w=r.size/R.total*100;parts.push(`<button type="button" class="${j%2?'b':'a'}" data-row="${r.i}" style="width:${w}%" title="${esc(r.n)} · ${ip(r.net)}/${r.pre}" aria-label="${esc(r.n)} ${ip(r.net)}/${r.pre}">${w>=7?`<b>${esc(r.n)}</b><span>/${r.pre}</span>`:''}</button>`);pos=r.bc+1});
+ if(R.end>pos)parts.push(fr((R.end-pos)/R.total*100));
+ $('map').innerHTML=parts.join('');$('map').setAttribute('aria-label',L.mapL(blk));
+ $('aL').textContent=ip(R.start);$('aR').textContent=ip(R.end-1);
+ $('tb').innerHTML=R.list.map(r=>r.over?`<tr class="over" id="row${r.i}"><td>${esc(r.vs)}</td><td>${esc(r.n)}</td><td colspan="6">${esc(L.over(r.pre,fmt(r.size)))}</td></tr>`:`<tr id="row${r.i}"><td>${esc(r.vs)}</td><td>${esc(r.n)}</td><td>${ip(r.net)}/${r.pre}</td><td>${mask(r.pre)}</td><td>${ip(r.gw)}</td><td>${ip(r.first)} – ${ip(r.last)}</td><td>${ip(r.bc)}</td><td><span class="u"><i style="width:${Math.min(100,r.need/r.usable*100)}%"></i></span>${fmt(r.need)} / ${fmt(r.usable)}</td></tr>`).join('');
+ $('warn').innerHTML=R.warn.map(w=>`<li>${esc(w)}</li>`).join('')+R.info.map(w=>`<li class="i">${esc(w)}</li>`).join('');
+ $('code').textContent=cfg(R);
+ save();
+}
+
+function renderSegs(){const L=t();$('segs').innerHTML=S.segs.map((s,i)=>`<div class="seg"><input id="n${i}" data-i="${i}" data-k="n" value="${esc(s.n)}" aria-label="${esc(L.nameL(i+1))}" autocomplete="off"><input id="v${i}" data-i="${i}" data-k="v" value="${esc(s.v)}" inputmode="numeric" aria-label="${esc(L.vlanL(i+1))}" autocomplete="off"><input id="h${i}" data-i="${i}" data-k="h" value="${esc(s.h)}" inputmode="numeric" aria-label="${esc(L.devL(i+1))}" autocomplete="off"><button type="button" data-del="${i}" aria-label="${esc(L.del(i+1))}">×</button></div>`).join('')}
+function renderTabs(){const L=t();$('tabs').innerHTML=Object.entries(L.tabs).map(([k,l])=>`<button type="button" role="tab" data-tab="${k}" aria-selected="${S.tab===k}">${esc(l)}</button>`).join('')}
+function applyLang(){const L=t();document.documentElement.lang=S.lang;document.querySelectorAll('[data-t]').forEach(e=>{const v=L[e.dataset.t];if(typeof v==='string')e.textContent=v});document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===S.lang));$('exnote').hidden=!S.pristine}
+function fill(){for(const k of['base','growth','gwpos','order','dns','trunk'])$(k).value=S[k];applyLang();renderTabs()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function commit(){hist.push(JSON.stringify(S));if(hist.length>60)hist.shift();fut=[]}
+function redraw(){fill();renderSegs();update()}
+function touch(){if(S.pristine){S.pristine=false;$('exnote').hidden=true}}
+function step(from,to,msg){const h=from.pop();if(!h){$('st').textContent=t()[msg];return}to.push(JSON.stringify(S));const l=S.lang;S=JSON.parse(h);S.lang=l;pending=null;redraw()}
+function addSeg(){commit();touch();const vs=S.segs.map(s=>parseInt(s.v,10)).filter(Number.isFinite);S.segs.push({n:t().newseg,v:String(vs.length?Math.max(...vs)+10:10),h:'20'});renderSegs();update();$('n'+(S.segs.length-1)).select()}
+
+$('segs').addEventListener('input',e=>{const el=e.target;if(!el.dataset.k)return;touch();S.segs[+el.dataset.i][el.dataset.k]=el.value;update()});
+$('segs').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.k&&+e.target.dataset.i===S.segs.length-1){e.preventDefault();addSeg()}});
+for(const k of['base','growth','gwpos','order','dns','trunk'])$(k).addEventListener('input',e=>{touch();S[k]=k==='growth'?+e.target.value:e.target.value;update()});
+document.addEventListener('focusin',e=>{if(e.target.matches('input,select')&&e.target.id!=='preset')pending=JSON.stringify(S)});
+document.addEventListener('change',()=>{const now=JSON.stringify(S);if(pending&&pending!==now){hist.push(pending);if(hist.length>60)hist.shift();fut=[];update()}pending=now});
+$('segs').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;commit();touch();S.segs.splice(+b.dataset.del,1);renderSegs();update()});
+$('add').addEventListener('click',addSeg);
+$('undo').addEventListener('click',()=>step(hist,fut,'noundo'));
+$('redo').addEventListener('click',()=>step(fut,hist,'noredo'));
+document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.target.matches('input,textarea'))return;const k=e.key.toLowerCase();if(k==='z'){e.preventDefault();e.shiftKey?step(fut,hist,'noredo'):step(hist,fut,'noundo')}else if(k==='y'){e.preventDefault();step(fut,hist,'noredo')}});
+$('preset').addEventListener('change',e=>{const k=e.target.value;if(!k)return;commit();S=fromPreset(k);e.target.value='';redraw()});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;S.tab=b.dataset.tab;renderTabs();update()});
+document.querySelector('.lang').addEventListener('click',e=>{const b=e.target.closest('[data-lang]');if(!b||b.dataset.lang===S.lang)return;S.lang=b.dataset.lang;if(S.pristine){const fresh=fromPreset('office');S={...fresh,pristine:true}}redraw()});
+$('map').addEventListener('click',e=>{const b=e.target.closest('[data-row]');if(!b)return;const r=$('row'+b.dataset.row);if(!r)return;document.querySelectorAll('tr.hl').forEach(x=>x.classList.remove('hl'));r.classList.add('hl');r.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});setTimeout(()=>r.classList.remove('hl'),1800)});
+$('copy').addEventListener('click',async()=>{const txt=$('code').textContent;try{await navigator.clipboard.writeText(txt);$('st').textContent=t().copied}catch(err){const r=document.createRange();r.selectNodeContents($('code'));const s=getSelection();s.removeAllRanges();s.addRange(r);$('st').textContent=t().sel}});
+
+function start(d){
+ let s=d&&Array.isArray(d.segs)?d:null;
+ if(!s){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&Array.isArray(j.segs))s=j}catch(e){}}
+ S=s?{...def(),...s}:fromPreset('office');
+ if(!T[S.lang])S.lang='en';
+ redraw();
+ window.claude?.hot?.snapshot?.(()=>S);
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
